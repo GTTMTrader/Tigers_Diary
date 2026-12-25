@@ -1,5 +1,6 @@
 // 2026-27 스토브리그 기록. 손으로 옮긴 값이고 at 날짜까지 확인한 내용이다.
-const STOVE={at:'2026-12-24',open:'2027-03-20',
+// end: 이날까지만 홈에 넓은 배너. 그 뒤로는 작은 난로 아이콘만 남는다
+const STOVE={at:'2026-12-24',end:'2027-01-31',open:'2027-03-20',
 // KIA: [날짜, 구분, 이름, 설명] 구분 in 왔어요 / stay 남았어요 / out 떠났어요 / mil 군대 / co 코치
 kia:[
 ['2026-12-10','in','홍창기','외야수. LG에서 FA로 4년 100억. 등번호 17번'],
@@ -44,9 +45,9 @@ news:['홍창기, KIA로! 4년 100억','김호령은 키움으로','박민은 LG
 // 2027년에 KIA에서 못 보는 선수
 const AWAY={김호령:'키움으로 이적',박민:'LG로 이적',고종욱:'키움으로 이적',정해영:'상무 입대',윤도현:'상무 입대'};
 
-const stoveOn=()=>today()<STOVE.open,tm=t=>`<b class="tmc" style="--t:${TC[t]}">${t}</b>`;
+const stoveOn=()=>today()<=STOVE.end,tm=t=>`<b class="tmc" style="--t:${TC[t]}">${t}</b>`;
 const stoveBadge=()=>{try{return localStorage.getItem('tiger-stove')!=STOVE.at}catch(e){return false}};
-const stoveCard=()=>`<button class="stv" data-act="stove"><span class="fl">${LI('i_stove')}</span><span class="tx"><b>스토브리그${stoveBadge()?'<em>새 소식</em>':''}</b><span class="tk"><span>${[...STOVE.news,STOVE.news[0]].map(x=>`<i>${x}</i>`).join('')}</span></span></span>${ic('r')}</button>`;
+const stoveCard=()=>`<button class="stv ${stoveOn()&&!ui.pv?'':'sm'}" data-act="stove" aria-label="스토브리그 이적 소식"><span class="fl">${LI('i_stove')}</span><span class="tx"><b>스토브리그${stoveBadge()?'<em>새 소식</em>':''}</b><span class="tk"><span>${[...STOVE.news,STOVE.news[0]].map(x=>`<i>${x}</i>`).join('')}</span></span></span>${ic('r')}</button>`;
 const SV=[['kia','KIA'],["mv","10구단"],['fx','외국인'],['bye','작별']];
 function stoveBody(){return `<div id="svs">${seg('sv',SV)}</div><div id="sb">${stoveTab(ui.sv)}</div>`}
 function stoveTab(k){const S=STOVE,row=(d,h,t)=>`<li><span class="dd">${d?md(d):''}</span><span>${h}${t?`<br><span class="sub">${t}</span>`:''}</span></li>`,box=(t,l,c='')=>`<div class="card ${c}"><h2>${t}</h2><ul class="li sl2">${l.join('')}</ul></div>`,
@@ -58,4 +59,12 @@ function stoveTab(k){const S=STOVE,row=(d,h,t)=>`<li><span class="dd">${d?md(d):
  return `<div class="card"><h2>팀을 나온 선수</h2>${per(S.rel,(l,t)=>l.split(', ').map(n=>{const s=S.sign.find(r=>r[0]==n&&r[1]==t);return s?`${n} → ${s[2]}`:n}).join(', '))}</div><div class="card"><h2>은퇴</h2>${per(S.ret,l=>l)}</div>`}
 const stoveAt=()=>`<p class="sub" style="margin-top:12px">${kd(STOVE.at,0)}까지 확인한 기록이에요. 계약 금액은 옵션을 더한 최대 금액이에요.</p>`;
 function stoveSheet(){try{localStorage.setItem('tiger-stove',STOVE.at)}catch(e){}dirty=true;const D=Math.round((dt(STOVE.open)-dt(today()))/864e5);
- open(`<div class="svh"><span class="dl">${doll({...wear({k:'off'})},{face:'joy'})}</span><span class="fl">${LI('i_stove')}</span><div><h2>스토브리그</h2><p>${D>0?`개막까지 ${D}일`:'2026-27 겨울'}</p></div></div>${stoveBody()}${stoveAt()}`)}
+ open(`<div class="svh"><span class="dl">${doll({...wear({k:'off'})},{face:'joy'})}</span><span class="fl">${LI('i_stove')}</span><div><h2>스토브리그</h2><p>${D>0?`개막까지 ${D}일`:'2026-27 겨울'}</p></div></div>${stoveRe()}${stoveBody()}${stoveAt()}`)}
+// 새로고침: 사이트에 올라온 최신 이적 기록을 바로 받아온다. 새로 찾는 일은 Claude에게 부탁한다(사이트만으로는 뉴스를 찾을 수 없다)
+const stoveRe=(m='')=>`<div class="svr"><button class="chip" data-act="svre"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.200-5.100L19 9M19 4.500V9h-4.500"/></svg>새로고침</button><span class="sub">${kd(STOVE.at,0)}까지 확인</span>${m}</div>`;
+async function stoveRefresh(b){const w=b.closest('.svr'),re=m=>{if(w.isConnected)w.outerHTML=stoveRe(m)};b.disabled=true;b.classList.add('ld');let n=null;const t0=Date.now();try{const r=await fetch('stove.js?t='+t0,{cache:'no-store'});if(!r.ok)throw 0;n=new Function(await r.text()+';return{S:STOVE,A:AWAY}')()}catch(e){}
+ await new Promise(r=>setTimeout(r,Math.max(0,600-(Date.now()-t0))));if(!n)return re('<p class="sub" style="flex-basis:100%">인터넷 연결을 확인하고 다시 눌러주세요.</p>');
+ if(n.S.at>STOVE.at){for(const k in AWAY)delete AWAY[k];Object.assign(AWAY,n.A);Object.assign(STOVE,n.S);if(w.isConnected)stoveSheet();toast(`${kd(STOVE.at,0)} 소식까지 새로 받았어요`);return}
+ re(`<div class="card in" style="flex-basis:100%;margin-top:4px"><p>앱에 올라온 소식은 이게 최신이에요.</p><p class="sub" style="margin:4px 0 10px">그 뒤에 나온 소식은 Claude가 찾아서 올려야 보여요. 요청하고 몇 분 뒤에 다시 새로고침해 주세요.</p><button class="btn" data-act="svask" style="width:100%">Claude에게 새 소식 찾기 요청</button></div>`)}
+const SVQ='KIA 타이거즈 이적 소식을 지금 업데이트해줘. 예약 작업 "타이거즈 이적 소식 업데이트"를 지금 한 번 실행하거나, 같은 방법으로 GTTMTrader/Tigers_Diary 저장소의 stove.js를 최신 소식으로 고쳐서 올려줘.';
+function stoveAsk(){try{navigator.clipboard?.writeText(SVQ).catch(()=>{})}catch(e){}toast('요청 문장을 복사했어요. Claude에서 보내주세요');window.open('https://claude.ai/new?q='+encodeURIComponent(SVQ),'_blank','noopener')}

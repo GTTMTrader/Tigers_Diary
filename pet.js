@@ -4,7 +4,7 @@ const RANKS=[[35,'레전드'],[26,'MVP'],[19,'올스타'],[13,'주전'],[8,'1군
 const ITEM=[['muffs','head','귀마개',1],['scarf','neck','목도리',1],['cap','head','빨간 모자',2],['glove','hand','글러브',3],['band','head','응원 머리띠',4],['bat','hand','방망이',5],['jersey','body','유니폼',6],['sticks','hand','응원봉',8],['shades','face','선글라스',10],['flag','hand','응원 깃발','live'],['medal','neck','금메달','duo'],['cape','back','망토',19],['crown','head','왕관',26]];
 const FOOD=[['chicken','치킨'],['dog','핫도그'],['corn','팝콘'],['ramen','라면']];
 const pets=()=>{let xp=0,duo=0,live=0;const tp={con:0,pow:0,spd:0,def:0,arm:0},A=Store.mem(),B=Store.mateMem();
- for(const m of[A,B]){xp+=Object.keys(m.marks||{}).length*20;for(const c of Object.values(m.care||{})){xp+=Math.min(c.f||0,3)*5+Math.min(c.p||0,3)*5+Math.min(c.c||0,1)*15;for(const k in c.t||{}){tp[k]+=c.t[k];xp+=c.t[k]*6}}}
+ for(const m of[A,B]){xp+=Object.keys(m.marks||{}).length*20;for(const c of Object.values(m.care||{})){xp+=Math.min(c.f||0,3)*5+Math.min(c.p||0,3)*5+Math.min(c.c||0,1)*15+Math.min(c.m||0,2)*10;for(const k in c.t||{}){tp[k]+=c.t[k];xp+=c.t[k]*6}}}
  for(const d in A.marks||{})if(B.marks?.[d]){duo++;xp+=20}
  for(const o of[Store.mine(),Store.mateAll()])for(const d in o){const g=BY[d],past=d<=today();if(!past)continue;if(g&&o[d].how=='live'){xp+=60;live++}else xp+=g?(o[d].how=='tv'?30:15):10}
  let lv=1,r=xp;const need=l=>80+40*(l-1);while(r>=need(lv)){r-=need(lv);lv++}

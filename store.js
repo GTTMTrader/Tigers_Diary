@@ -6,7 +6,7 @@ const Store=(()=>{
  const load=()=>{D=Object.assign({diary:{},ans:{},mem:{},pet:{},mDiary:{},mAns:{},mMem:{}},rd('tiger-v2-'+uid)||{});if(uid=='me'){const o=rd('tiger-diary-v1');if(o?.m){for(const d in o.m)if(!D.diary[d])D.diary[d]=o.m[d];if(o.cfg?.noEx)cfg.noEx=1;try{localStorage.removeItem('tiger-diary-v1')}catch(e){}keep();wr('tiger-cfg',cfg)}}};
  const keep=()=>wr('tiger-v2-'+uid,D);load();
  // 같은 사람이 두 기기를 쓸 때도 돌본 횟수가 사라지지 않게 합친다
- function mergeMem(a,b){if(!a?.at)return J(b||{});if(!b?.at)return J(a);const n=J(a.at>=b.at?a:b),o=a.at>=b.at?b:a;n.marks={...o.marks,...n.marks};n.lf=Math.max(a.lf||0,b.lf||0);n.care=n.care||{};
+ function mergeMem(a,b){if(!a?.at)return J(b||{});if(!b?.at)return J(a);const n=J(a.at>=b.at?a:b),o=a.at>=b.at?b:a;n.marks={...o.marks,...n.marks};n.lf=Math.max(a.lf||0,b.lf||0);n.care=n.care||{};if(o.mg){n.mg={...n.mg};for(const k in o.mg)n.mg[k]=Math.max(n.mg[k]||0,o.mg[k])}
   for(const d in o.care||{}){const x=n.care[d]=n.care[d]||{},y=o.care[d];for(const k in y)if(k=='t'){x.t=x.t||{};for(const q in y.t)x.t[q]=Math.max(x.t[q]||0,y.t[q])}else x[k]=Math.max(x[k]||0,y[k])}
   const s={};[...(o.pokes||[]),...(n.pokes||[])].forEach(p=>s[p.at]=p);n.pokes=Object.values(s).sort((x,y)=>x.at-y.at).slice(-20);return n}
  const busy={},again={};async function push(c,id,v){if(!remote)return;const k=c+id;if(busy[k]){again[k]=()=>push(c,id,v());return}busy[k]=1;try{await remote.put(c,id,J(typeof v=='function'?v():v));status='synced'}catch(e){status='error';console.warn('save',e?.code||e)}busy[k]=0;on('status');if(again[k]){const f=again[k];again[k]=0;f()}}
