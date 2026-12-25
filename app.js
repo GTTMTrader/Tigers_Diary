@@ -43,14 +43,14 @@ const TABS=[['cal','달력','cal'],['diary','일기','pen'],['home','홈','home'
 const seg=(k,o)=>`<div class="seg" role="group" style="--c:${o.length};--at:${o.findIndex(x=>x[0]==ui[k])}">${o.map(([v,t])=>`<button data-seg="${k}:${v}" aria-pressed="${ui[k]==v}">${t}</button>`).join('')}</div>`;
 let anim='in',bang=false,sayI=0;
 function render(){save();$('#tabs').innerHTML=TABS.map(([k,t,i])=>`<button data-tab="${k}" class="t-${k}" ${ui.tab==k?'aria-current="page"':''}>${k=='home'?'<span class="hb"><img src="img/win.webp" alt=""></span>':ic(i)}${t}</button>`).join('');
- const y=view.scrollTop;view.innerHTML={home:vHome,cal:vCal,game:vGame,rank:vRank,diary:vDiary}[ui.tab]();if(anim)view.firstElementChild.classList.add(anim);if(anim=='in')view.scrollTop=0;else view.scrollTop=y;anim='';bang=false;if(ui.tab=='home')idle()}
+ const y=view.scrollTop;view.innerHTML={home:vHome,cal:vCal,game:vGame,rank:vRank,diary:vDiary}[ui.tab]();if(anim)view.firstElementChild.classList.add(anim);if(anim=='in')view.scrollTop=0;else view.scrollTop=y;anim='';bang=false;if(ui.tab=='home')idle();else deco()}
 
 /* ── 홈 ── */
 function vHome(){const c=ctx(),n=c.g,g=(c.k=='game'||c.k=='live')&&n,D=n?Math.round((dt(n.d)-dt(today()))/864e5):0,p=pets(),l=lastG(),q=qOf(today()),me1=!!Store.ans(today()),ma=mDid(today())&&(!solo()||me1);
  const lv=GAMES.find(x=>x.d>=today()&&!x.s&&(Store.get(x.d)?.how=='live'||Store.mateDiary(x.d)?.how=='live')),LD=lv?Math.round((dt(lv.d)-dt(today()))/864e5):0,go=!g&&lv&&LD<D+1?lv:null;
  const bd=g?[c.k=='live'?'직관 가는 날!':'오늘은 경기 날',g.s?g.s.join(':'):g.tm||'시간 미정',`${g.h?g.o:'KIA'} : ${g.h?'KIA':g.o}`,park(g)]:n?[c.k=='off'?'개막까지':'다음 경기까지',D?'D-'+D:'오늘',n.h?`${n.o} : KIA`:`KIA : ${n.o}`,`${md(n.d)} ${WD[dt(n.d).getDay()]} ${park(n)}`]:['시즌 종료',l?l.s.join(':'):'','',''];
  return `<div class="homebox"><div class="home k-${c.k}"><header><div><h1>${solo()?'줄공이 야구일기':`${esc(my())} ${LI('i_heart')} ${esc(mate())}`}</h1>${lvHTML(p)}</div><div style="display:flex"><button class="ib pkb" data-act="poke" aria-label="콕 찌르기">${LI('i_poke')}</button><button class="ib" data-act="set" aria-label="설정">${ic('gear')}</button></div></header>
- <div class="stage">${LI({off:'o_snow',game:'o_game',live:'o_live'}[c.k]||'','ov').replace(/<img src="img\/\.webp"[^>]*>/,'')}<div class="board"><span>${bd[0]}</span><b>${bd[1]}</b><span>${bd[2]}</span><span>${bd[3]}</span></div></div>
+ <div class="stage">${LI({off:'o_snow',game:'o_game',live:'o_live'}[c.k]||'','ov').replace(/<img src="img\/\.webp"[^>]*>/,'')}<div class="board"><span>${bd[0]}</span><b>${bd[1]}</b><span>${bd[2]}</span><span>${bd[3]}</span></div>${homeGoods()}</div>
  ${stoveOn()&&!g&&!c.pv?stoveCard():''}
  <div class="act4"><button data-act="feed">${LI('i_chicken')}밥</button><button data-act="play">${LI('i_ball')}놀기</button></div><div class="act4 rt">${g?`<button data-act="cheer" class="hot">${LI('i_mega')}응원</button>`:`<button data-act="train">${LI('i_bat')}훈련</button>`}<button data-act="closet">${LI('i_shirt')}꾸미기</button></div>
  <div class="pet"><div id="cg" hidden><i></i><small></small></div><div class="say">${esc(g?(c.k=='live'?'유니폼 입었지? 가자!':'오늘 이길 것 같아'):p.hungry?'배고파… 밥 줘':go?`직관까지 ${LD}일!`:hello())}</div><button class="me" data-act="hop" aria-label="${esc(Store.pet().name||'줄공이')} 누르기"></button><div class="fx" aria-hidden="true"></div></div>
@@ -196,7 +196,7 @@ async function backup(){const D=Store.dump(),t=JSON.stringify(D,null,1),name=`�
 function shiftMon(k){const i=MONTHS.indexOf(ui.m)+k;if(i<0||i>=MONTHS.length)return;ui.m=MONTHS[i];anim=k>0?'inl':'inr';bang=true;render();view.scrollTop=0}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
  if(a.opt!=null||a.gs!=null){const k=a.opt!=null?'[data-opt]':'[data-gs]';$$(k,b.closest('.qi')).forEach(x=>x.setAttribute('aria-pressed',x==b));return}
- if(a.qs)return qSheet(a.qs);if(a.pk)return sendPoke(a.pk,b);if(a.tool)return trainGo(a.tool);
+ if(a.qs)return qSheet(a.qs);if(a.gd)return tapGood(b);if(a.uni){Store.setPet({uni:a.uni});dirty=true;goodsSheet();$$('.shelf .uni').forEach(x=>x.classList.add('wob'));return}if(a.pk)return sendPoke(a.pk,b);if(a.tool)return trainGo(a.tool);
  if(a.pv){ui.pv=a.pv;ui.tab='home';bag=[];dirty=true;close();return}
  if(a.it){const it=ITEM.find(x=>x[0]==a.it),w={...(Store.pet().wear||wear({k:'off'}))};w[it[1]]=w[it[1]]==a.it?'':a.it;Store.setPet({wear:w});dirty=true;$('.big1').innerHTML=doll(w,{face:'star'});$$('[data-it]').forEach(x=>x.setAttribute('aria-pressed',w[ITEM.find(y=>y[0]==x.dataset.it)[1]]==x.dataset.it));return}
  if(a.rt){const[k,v]=a.rt.split(':'),o=rate(curP),n=Math.max(10,Math.min(100,o[k]+ +v)),y=bd.scrollTop;Store.setPet({rate:{...Store.pet().rate,[curP]:{def:o.def,arm:o.arm,[k]:n}}});plSheet(curP);bd.scrollTop=y;return}
@@ -214,7 +214,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(a.one){ent[a.one]=ent[a.one]==a.v?'':a.v;$$(`[data-one=${a.one}]`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==ent[a.one]));commit()}
  else if(a.mood){ent.mood=ent.mood==+a.mood?null:+a.mood;$$('[data-mood]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.mood==ent.mood));commit()}
  else if(a.st){ent.st=a.st;$$('[data-st]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#bigst').innerHTML=img(a.st);commit()}
- else if(a.act)({set:setSheet,stove:stoveSheet,bk:backup,rs:()=>$('#rf').click(),
+ else if(a.act)({set:setSheet,stove:stoveSheet,goods:goodsSheet,bk:backup,rs:()=>$('#rf').click(),
   hop:tapMe,pet:petSheet,closet,hit,poke:pokeSheet,ask:()=>qSheet(today()),qsend:()=>qSend(b),qedit(){ed=b.closest('.qb').dataset.q;qRef(ed,1)},popx:()=>$('#pop').classList.remove('on'),pokeback(){$('#pop').classList.remove('on');pokeSheet()},
   feed:()=>home(feed),play:()=>home(play),cheer:()=>home(cheerGo),train,today:()=>day(today()),pvx(){ui.pv='';bag=[];anim='in';render()},out(){Net?.logout();close()},
   noex(){Store.setCfg('noEx',1);toast('예시 일기를 지웠어요');if(sh.classList.contains('on')){dirty=true;close()}else render()},
