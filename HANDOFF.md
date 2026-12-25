@@ -7,7 +7,7 @@
 - 저장: 전용 Firebase 프로젝트 tigers-diary-e7b84, 경로 tiger/main/{members,diary,answers,shared}. 규칙은 firestore.rules 형식이고, 실제 이메일은 콘솔에만 있다 (저장소 파일을 그대로 붙여넣으면 로그인이 막히니 EMAIL_1, EMAIL_2를 바꿀 것).
 - github.io 주소에서만 로그인 모드로 동작. 그 밖의 주소는 혼자 보는 미리보기.
 - 버전을 올릴 때: config.js, version.json, sw.js 세 곳을 같은 숫자로.
-- questions.js는 반드시 맨 뒤에만 추가. 앞 순서가 바뀌면 질문이 어긋난다.
+- questions.js는 모두 야구 질문(커플 질문은 넣지 않는다). 201개를 다 쓰면(2027-07-13부터) 87번째부터 다시 돈다. 반드시 맨 뒤에만 추가. 앞 순서가 바뀌면 질문이 어긋난다.
 - 경험치는 두 사람의 기록에서 계산한다(pet.js의 pets). 저장된 레벨 값은 없다.
 - 남은 일: 경기 결과·라인업 자동 수집, 앱이 꺼져 있을 때 찌르기 알림(푸시 서버 필요), 일기 사진, 안드로이드 APK(PWA를 TWA로 감싸기)
 - 그림 원본: art/ 폴더의 char.js, layers.js, scene.js
