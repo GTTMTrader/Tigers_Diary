@@ -60,11 +60,21 @@ function stoveTab(k){const S=STOVE,row=(d,h,t)=>`<li><span class="dd">${d?md(d):
 const stoveAt=()=>`<p class="sub" style="margin-top:12px">${kd(STOVE.at,0)}까지 확인한 기록이에요. 계약 금액은 옵션을 더한 최대 금액이에요.</p>`;
 function stoveSheet(){try{localStorage.setItem('tiger-stove',STOVE.at)}catch(e){}dirty=true;const D=Math.round((dt(STOVE.open)-dt(today()))/864e5);
  open(`<div class="svh"><span class="dl">${doll({...wear({k:'off'})},{face:'joy'})}</span><span class="fl">${LI('i_stove')}</span><div><h2>스토브리그</h2><p>${D>0?`개막까지 ${D}일`:'2026-27 겨울'}</p></div></div>${stoveRe()}${stoveBody()}${stoveAt()}`)}
-// 새로고침: 사이트에 올라온 최신 이적 기록을 바로 받아온다. 새로 찾는 일은 Claude에게 부탁한다(사이트만으로는 뉴스를 찾을 수 없다)
-const stoveRe=(m='')=>`<div class="svr"><button class="chip" data-act="svre"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.200-5.100L19 9M19 4.500V9h-4.500"/></svg>새로고침</button><span class="sub">${kd(STOVE.at,0)}까지 확인</span>${m}</div>`;
-async function stoveRefresh(b){const w=b.closest('.svr'),re=m=>{if(w.isConnected)w.outerHTML=stoveRe(m)};b.disabled=true;b.classList.add('ld');let n=null;const t0=Date.now();try{const r=await fetch('stove.js?t='+t0,{cache:'no-store'});if(!r.ok)throw 0;n=new Function(await r.text()+';return{S:STOVE,A:AWAY}')()}catch(e){}
- await new Promise(r=>setTimeout(r,Math.max(0,600-(Date.now()-t0))));if(!n)return re('<p class="sub" style="flex-basis:100%">인터넷 연결을 확인하고 다시 눌러주세요.</p>');
- if(n.S.at>STOVE.at){for(const k in AWAY)delete AWAY[k];Object.assign(AWAY,n.A);Object.assign(STOVE,n.S);if(w.isConnected)stoveSheet();toast(`${kd(STOVE.at,0)} 소식까지 새로 받았어요`);return}
- re(`<div class="card in" style="flex-basis:100%;margin-top:4px"><p>앱에 올라온 소식은 이게 최신이에요.</p><p class="sub" style="margin:4px 0 10px">그 뒤에 나온 소식은 Claude가 찾아서 올려야 보여요. 요청하고 몇 분 뒤에 다시 새로고침해 주세요.</p><button class="btn" data-act="svask" style="width:100%">Claude에게 새 소식 찾기 요청</button></div>`)}
-const SVQ='KIA 타이거즈 이적 소식을 지금 업데이트해줘. 예약 작업 "타이거즈 이적 소식 업데이트"를 지금 한 번 실행하거나, 같은 방법으로 GTTMTrader/Tigers_Diary 저장소의 stove.js를 최신 소식으로 고쳐서 올려줘.';
+// 새로고침: 앱이 직접 구글 뉴스를 검색해 기사 제목을 보여주고, 사이트에 올라온 정리된 기록도 다시 받아온다.
+// 브라우저는 뉴스 사이트를 바로 못 읽어서 RSS를 JSON으로 바꿔주는 rss2json.com을 거친다. 보내는 것은 검색어뿐이다.
+const NQ=['KIA 타이거즈 (이적 OR 트레이드 OR 영입 OR 방출 OR 재계약 OR FA) when:14d','프로야구 (FA 계약 OR 트레이드 OR 보상선수) when:7d'];
+let SN=null;
+async function stoveNews(){const get=async q=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl=ko&gl=KR&ceid=KR:ko'),{signal:c.signal}),j=await r.json();if(j.status!='ok')throw 0;return j.items||[]}finally{clearTimeout(t)}};
+ const R=await Promise.allSettled(NQ.map(get));if(R.every(r=>r.status!='fulfilled'))throw 0;const seen=[],o=[];
+ for(const[i,r]of R.entries())for(const x of r.value||[]){const m=String(x.title||'').match(/^(.*?)(?:\s+-\s+([^-]+))?$/s),t=(m?.[1]||'').trim(),at=new Date(String(x.pubDate).replace(' ','T')+'Z');if(!t||isNaN(at)||!/^https:\/\/news\.google\.com\//.test(x.link||''))continue;if(!/FA|이적|트레이드|영입|방출|계약|보상선수|입단|은퇴|합류|잔류|결별/.test(t)||/축구|배구|농구|K리그|WKBL|KBL|V리그/.test(t))continue;
+  const w=new Set(t.replace(/[^가-힣A-Za-z0-9 ]/g,' ').split(/\s+/).filter(v=>v.length>1));if(seen.some(s=>[...w].filter(v=>s.has(v)).length>=Math.max(3,Math.min(w.size,s.size)*.6)))continue;seen.push(w);o.push({t,s:(m?.[2]||'').trim(),l:x.link,at,k:i==0||/KIA|기아/.test(t)})}
+ return{at:Date.now(),l:o.sort((a,b)=>b.at-a.at).slice(0,12)}}
+const stoveNewsH=()=>{if(!SN)return'';const d=new Date(SN.at),hm=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;return `<div class="card in nws"><h2>방금 찾은 기사</h2>${SN.l.length?SN.l.map(x=>`<a href="${esc(x.l)}" target="_blank" rel="noopener noreferrer"><span class="dd">${md(ymd(x.at))}</span><span>${ymd(x.at)>STOVE.at?'<em>새 소식</em> ':''}${esc(x.t)}<small>${esc(x.s)}</small></span></a>`).join(''):'<p class="sub">요즘 이적 기사가 없어요.</p>'}<p class="sub" style="margin-top:10px">${hm}에 구글 뉴스에서 찾은 기사 제목이에요. 소문이나 예상 기사도 섞일 수 있어요.</p>${SN.l.some(x=>ymd(x.at)>STOVE.at)?'<button class="btn" data-act="svask" style="width:100%;margin-top:10px">아래 기록에도 정리해 달라고 하기</button>':''}</div>`};
+const stoveRe=(m='')=>`<div class="svr"><button class="chip" data-act="svre"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.200-5.100L19 9M19 4.500V9h-4.500"/></svg>새로고침</button><span class="sub">기록은 ${kd(STOVE.at,0)}까지 정리</span>${m}${stoveNewsH()}</div>`;
+async function stoveRefresh(b){const w=b.closest('.svr');b.disabled=true;b.classList.add('ld');b.lastChild.textContent='찾는 중…';const t0=Date.now();
+ const data=(async()=>{const r=await fetch('stove.js?t='+t0,{cache:'no-store'});if(!r.ok)throw 0;return new Function(await r.text()+';return{S:STOVE,A:AWAY}')()})().catch(()=>null),news=stoveNews().catch(()=>null),[n,v]=await Promise.all([data,news,new Promise(r=>setTimeout(r,600))]);
+ if(v)SN=v;const up=n&&n.S.at>STOVE.at;if(up){for(const k in AWAY)delete AWAY[k];Object.assign(AWAY,n.A);Object.assign(STOVE,n.S)}
+ if(!w.isConnected)return;const m=v?'':`<p class="sub" style="flex-basis:100%">${n?'지금은 뉴스를 찾지 못했어요. 잠시 뒤에 다시 눌러주세요.':'인터넷 연결을 확인하고 다시 눌러주세요.'}</p>`;
+ if(up){stoveSheet();toast(`${kd(STOVE.at,0)}까지 정리된 기록을 받았어요`)}else w.outerHTML=stoveRe(m)}
+const SVQ='타이거즈 일기 앱의 KIA 이적 기록을 지금 업데이트해줘. 예약 작업 "타이거즈 이적 소식 업데이트"를 지금 한 번 실행하거나, 같은 방법으로 GTTMTrader/Tigers_Diary 저장소의 stove.js를 최신 소식으로 고쳐서 올려줘.';
 function stoveAsk(){try{navigator.clipboard?.writeText(SVQ).catch(()=>{})}catch(e){}toast('요청 문장을 복사했어요. Claude에서 보내주세요');window.open('https://claude.ai/new?q='+encodeURIComponent(SVQ),'_blank','noopener')}

@@ -1,0 +1,3 @@
+<!DOCTYPE html><meta charset="utf-8"><title>news test</title><pre id="o">loading</pre>
+<script>const md=d=>d,ymd=t=>new Date(+t+324e5).toISOString().slice(0,10),esc=x=>x;</script><script src="stove.js"></script>
+<script>stoveNews().then(v=>{o.textContent='OK '+v.l.length+'\n'+v.l.map(x=>[ymd(x.at),ymd(x.at)>STOVE.at?'NEW':'',x.t,x.s].join(' | ')).join('\n')}).catch(e=>o.textContent='FAIL '+e)</script>
