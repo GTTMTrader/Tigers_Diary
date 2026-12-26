@@ -1,5 +1,5 @@
 // 줄공이 키우기: 경험치는 둘의 기록에서 계산하므로 두 폰에서 항상 같은 값이 나온다.
-const TOOL={con:'컨택',pow:'파워',spd:'주루',def:'수비',arm:'송구'},LIM={f:3,p:3,t:3};
+const TOOL={con:'컨택',pow:'파워',spd:'주루',def:'수비',arm:'송구'},LIM={f:3,p:3,t:5};
 const RANKS=[[35,'레전드'],[26,'MVP'],[19,'올스타'],[13,'주전'],[8,'1군'],[4,'2군'],[1,'연습생']];
 const ITEM=[['muffs','head','귀마개',1],['scarf','neck','목도리',1],['cap','head','빨간 모자',2],['glove','hand','글러브',3],['band','head','응원 머리띠',4],['bat','hand','방망이',5],['jersey','body','유니폼',6],['sticks','hand','응원봉',8],['shades','face','선글라스',10],['flag','hand','응원 깃발','live'],['medal','neck','금메달','duo'],['cape','back','망토',19],['crown','head','왕관',26]];
 const FOOD=[['chicken','치킨'],['dog','핫도그'],['corn','팝콘'],['ramen','라면']];
@@ -8,7 +8,7 @@ const pets=()=>{let xp=0,duo=0,live=0;const tp={con:0,pow:0,spd:0,def:0,arm:0},A
  for(const d in A.marks||{})if(B.marks?.[d]){duo++;xp+=20}
  for(const o of[Store.mine(),Store.mateAll()])for(const d in o){const g=BY[d],past=d<=today();if(!past)continue;if(g&&o[d].how=='live'){xp+=60;live++}else xp+=g?(o[d].how=='tv'?30:15):10}
  let lv=1,r=xp;const need=l=>80+40*(l-1);while(r>=need(lv)){r-=need(lv);lv++}
- const tool={};for(const k in tp)tool[k]=Math.min(100,Math.round(15+lv+tp[k]*2));const lf=Math.max(A.lf||0,B.lf||0),h=lf?(Date.now()-lf)/36e5:99;
+ const tool={};for(const k in tp)tool[k]=Math.min(100,Math.round(15+lv+(tp[k]<=24?tp[k]*2:48+45*(1-Math.exp(-(tp[k]-24)/70)))));const lf=Math.max(A.lf||0,B.lf||0),h=lf?(Date.now()-lf)/36e5:99;
  return{xp,lv,r,need:need(lv),rank:RANKS.find(x=>lv>=x[0])[1],next:[...RANKS].reverse().find(x=>x[0]>lv),tool,duo,live,hungry:h>20,full:h<4}};
 const has=(it,p=pets())=>it[3]=='live'?p.live>0:it[3]=='duo'?p.duo>=30:p.lv>=it[3],how=it=>it[3]=='live'?'직관 1번 다녀오면':it[3]=='duo'?'같이 답한 날 30일':`Lv.${it[3]}`;
 /* 오늘이 어떤 날인지 */
@@ -86,7 +86,3 @@ function petSheet(){const p=pets(),c=Store.care(today()),n=Store.pet().name||'�
  ${Store.mode=='duo'?`<p class="sub" style="margin-top:14px">둘이 같이 키우는 줄공이예요. 같이 답한 날 ${p.duo}일.</p>`:''}
  <label class="lb" for="pn">이름 바꾸기</label><input class="fld" id="pn" maxlength="8" value="${esc(n)}" autocomplete="off">`)}
 function closet(){const w=Store.pet().wear||wear({k:'off'}),p=pets();open(`<h2 style="font-size:31px">꾸미기</h2><span class="dl big1">${doll(w)}</span><div class="it">${ITEM.map(i=>{const ok=has(i,p);return `<button data-it="${i[0]}" aria-pressed="${w[i[1]]==i[0]}" ${ok?'':'disabled'}><span>${LI((i[1]=='hand'?'h_':'c_')+i[0])}</span>${i[2]}${ok?'':`<small>${how(i)}</small>`}</button>`}).join('')}</div><p class="sub" style="margin-top:12px">경기 날과 직관 날에는 유니폼과 응원 도구를 알아서 챙겨 입어요.</p>`)}
-let tr=null;
-function train(){clearInterval(tr?.t);const p=pets(),n=Store.care(today()).n||0;tr=null;open(`<h2 style="font-size:31px">훈련</h2><p class="sub">오늘 ${n}/${LIM.t}번 했어요. 능력을 고르고 막대가 가운데 올 때 멈춰요.</p>${radar(Object.values(TOOL),[{v:Object.values(p.tool),c:'var(--red)'}],210)}<div class="chips" style="justify-content:center">${Object.entries(TOOL).map(([k,t])=>`<button class="chip" data-tool="${k}" ${n>=LIM.t?'disabled style="opacity:.45"':''}>${t}</button>`).join('')}</div><div id="tg"></div>`)}
-function trainGo(k){$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool==k));clearInterval(tr?.t);$('#tg').innerHTML=`<div class="tb"><em></em><i></i></div><button class="btn r" data-act="hit" style="width:100%;min-height:58px">지금이야!</button>`;tr={k,s:performance.now()};$('#tg').scrollIntoView({behavior:'smooth',block:'end'});const i=$('.tb i');tr.t=setInterval(()=>{if(!i.isConnected){clearInterval(tr?.t);return}const x=(performance.now()-tr.s)/900;tr.x=50-50*Math.cos(x*Math.PI);i.style.left=tr.x+'%'},16)}
-function hit(){if(!tr||tr.done)return;clearInterval(tr.t);tr.done=1;const g=Math.abs(tr.x-50)<11,k=tr.k,old=pets();gain(c=>{c.n=(c.n||0)+1;(c.t=c.t||{})[k]=(c.t[k]||0)+(g?2:1)});$('#tg').innerHTML=`<div class="tr"><span class="dl">${doll(wear(),{face:g?'star':'dizzy',arm:g?'up':'down',hand:''})}</span><b>${g?'완벽해!':'아쉽다!'} ${TOOL[k]} +${g?4:2}</b></div>`;dirty=true;setTimeout(()=>$('#tg')&&train(),1500)}

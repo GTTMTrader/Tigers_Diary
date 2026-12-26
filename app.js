@@ -173,7 +173,7 @@ let dirty=false;
 /* ── 시트·토스트 ── */
 const sh=$('#sheet'),bd=$('#body'),shd=$('#shade');let lastF=null,ct;
 function open(h){clearTimeout(ct);const was=sh.classList.contains('on');if(!was)lastF=document.activeElement;bd.innerHTML=h;bd.scrollTop=0;sh.hidden=false;sh.style.transform='';sh.offsetHeight;sh.classList.add('on');shd.classList.add('on')}
-function close(){if(st){clearTimeout(st);st=0;commit()}sh.classList.remove('on');sh.style.transform='';shd.classList.remove('on');document.activeElement?.blur();ct=setTimeout(()=>{sh.hidden=true;bd.innerHTML=''},480);cur=null;ed='';clearInterval(tr?.t);if(dirty){dirty=false;render()}lastF?.isConnected&&lastF.focus({preventScroll:true})}
+function close(){if(st){clearTimeout(st);st=0;commit()}sh.classList.remove('on');sh.style.transform='';shd.classList.remove('on');document.activeElement?.blur();ct=setTimeout(()=>{sh.hidden=true;bd.innerHTML=''},480);cur=null;ed='';if(dirty){dirty=false;render()}lastF?.isConnected&&lastF.focus({preventScroll:true})}
 shd.onclick=close;addEventListener('keydown',e=>e.key=='Escape'&&sh.classList.contains('on')&&close());
 {let y0=0,t0=0,on=false;const g=$('#grab');g.onpointerdown=e=>{on=true;y0=e.clientY;t0=e.timeStamp;g.setPointerCapture(e.pointerId);sh.classList.add('drag')};g.onpointermove=e=>{if(on)sh.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`};
 g.onpointerup=g.onpointercancel=e=>{if(!on)return;on=false;sh.classList.remove('drag');const d=e.clientY-y0;if(d>130||(d>30&&d/(e.timeStamp-t0)>.5))close();else sh.style.transform=''}}
@@ -196,7 +196,7 @@ async function backup(){const D=Store.dump(),t=JSON.stringify(D,null,1),name=`�
 function shiftMon(k){const i=MONTHS.indexOf(ui.m)+k;if(i<0||i>=MONTHS.length)return;ui.m=MONTHS[i];anim=k>0?'inl':'inr';bang=true;render();view.scrollTop=0}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
  if(a.opt!=null||a.gs!=null){const k=a.opt!=null?'[data-opt]':'[data-gs]';$$(k,b.closest('.qi')).forEach(x=>x.setAttribute('aria-pressed',x==b));return}
- if(a.qs)return qSheet(a.qs);if(a.gd)return tapGood(b);if(a.uni){Store.setPet({uni:a.uni});dirty=true;goodsSheet();$$('.shelf .uni').forEach(x=>x.classList.add('wob'));return}if(a.pk)return sendPoke(a.pk,b);if(a.tool)return trainGo(a.tool);
+ if(a.qs)return qSheet(a.qs);if(a.gd)return tapGood(b);if(a.uni){Store.setPet({uni:a.uni});dirty=true;goodsSheet();$$('.shelf .uni').forEach(x=>x.classList.add('wob'));return}if(a.pk)return sendPoke(a.pk,b);if(a.tgame)return Train.go(a.tgame);
  if(a.pv){ui.pv=a.pv;ui.tab='home';bag=[];dirty=true;close();return}
  if(a.it){const it=ITEM.find(x=>x[0]==a.it),w={...(Store.pet().wear||wear({k:'off'}))};w[it[1]]=w[it[1]]==a.it?'':a.it;Store.setPet({wear:w});dirty=true;$('.big1').innerHTML=doll(w,{face:'star'});$$('[data-it]').forEach(x=>x.setAttribute('aria-pressed',w[ITEM.find(y=>y[0]==x.dataset.it)[1]]==x.dataset.it));return}
  if(a.rt){const[k,v]=a.rt.split(':'),o=rate(curP),n=Math.max(10,Math.min(100,o[k]+ +v)),y=bd.scrollTop;Store.setPet({rate:{...Store.pet().rate,[curP]:{def:o.def,arm:o.arm,[k]:n}}});plSheet(curP);bd.scrollTop=y;return}
@@ -215,7 +215,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(a.mood){ent.mood=ent.mood==+a.mood?null:+a.mood;$$('[data-mood]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.mood==ent.mood));commit()}
  else if(a.st){ent.st=a.st;$$('[data-st]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#bigst').innerHTML=img(a.st);commit()}
  else if(a.act)({set:setSheet,stove:stoveSheet,svre:()=>stoveRefresh(b),svask:stoveAsk,goods:goodsSheet,mini:()=>Mini.open(),bk:backup,rs:()=>$('#rf').click(),
-  hop:tapMe,pet:petSheet,closet,hit,poke:pokeSheet,ask:()=>qSheet(today()),qsend:()=>qSend(b),qedit(){ed=b.closest('.qb').dataset.q;qRef(ed,1)},popx:()=>$('#pop').classList.remove('on'),pokeback(){$('#pop').classList.remove('on');pokeSheet()},
+  hop:tapMe,pet:petSheet,closet,poke:pokeSheet,ask:()=>qSheet(today()),qsend:()=>qSend(b),qedit(){ed=b.closest('.qb').dataset.q;qRef(ed,1)},popx:()=>$('#pop').classList.remove('on'),pokeback(){$('#pop').classList.remove('on');pokeSheet()},
   feed:()=>home(feed),play:()=>home(play),cheer:()=>home(cheerGo),train,today:()=>day(today()),pvx(){ui.pv='';bag=[];anim='in';render()},out(){Net?.logout();close()},
   noex(){Store.setCfg('noEx',1);toast('예시 일기를 지웠어요');if(sh.classList.contains('on')){dirty=true;close()}else render()},
   more(){const m=$('#m-all'),o=!m.classList.contains('on');m.classList.toggle('on',o);b.setAttribute('aria-expanded',o);b.textContent=o?'간단히 쓰기':'일기 자세히 쓰기'},
